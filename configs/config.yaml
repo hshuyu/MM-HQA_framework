@@ -1,0 +1,219 @@
+# MM-HQA Configuration File 
+# All paths and model parameters are centrally managed here 
+# Sensitive information has been redacted for open source 
+
+# ==================== Data Paths ====================
+data:
+  # Path to Excel score file 
+  excel_path: "./data/scores.xlsx"
+  # Column name for paper ID 
+  id_column: "PaperID"
+  # Column name for score 
+  score_column: "TotalScore"
+  # Directory for pre-extracted features 
+  feature_dir: "./data/features"
+
+# ==================== Modality Dimensions ====================
+modalities:
+  # Text feature dimension (HSS output) 
+  text_dim: 768
+  # Visual feature dimension (VPAS output) 
+  vis_dim: 768
+  # Logic feature dimension (LRES output, after projection) 
+  logic_dim: 32
+  # Metadata feature dimension (ACS output) 
+  meta_dim: 512
+
+# ==================== HSS Stream ====================
+hss:
+  # Sentence-BERT model name or path 
+  sbert_model: "sentence-transformers/all-MiniLM-L6-v2"
+  # Longformer model name or path 
+  longformer_model: "allenai/longformer-base-4096"
+  # Maximum sequence length for Longformer 
+  max_length: 4096
+  # Number of key paragraphs to select 
+  top_k_paragraphs: 10
+  # Maximum sentences per paragraph 
+  max_sentences_per_para: 20
+  # Weight for SBERT features in final fusion 
+  sbert_weight: 0.3
+  # Weight for Longformer features in final fusion 
+  longformer_weight: 0.7
+  # Whether to normalize output features 
+  normalize: true
+
+# ==================== VPAS Stream ====================
+vpas:
+  # CLIP model name or path 
+  clip_model: "openai/clip-vit-base-patch32"
+  # Projection dimension for visual features 
+  proj_dim: 768
+  # Weight for alpha (image-caption similarity) 
+  alpha_weight: 0.6
+  # Weight for beta (image-topic relevance) 
+  beta_weight: 0.4
+  # Threshold for low-quality image filtering 
+  quality_threshold: 0.2
+  # Outlier filtering ratio (remove bottom N%) 
+  outlier_filter_ratio: 0.2
+  # Whether to normalize output features 
+  normalize: true
+
+# ==================== LRES Stream ====================
+lres:
+  # LLM API endpoint 
+  api_base: "http://localhost:1234/v1"
+  # LLM model name 
+  model_name: "qwen3.5-35b-claude"
+  # API key 
+  api_key: "your-api-key"
+  # Scoring dimensions 
+  score_dimensions:
+    - "innovation"        
+    - "logic"             
+    - "methodology"       
+    - "completeness"      
+    - "impact"            
+    - "vs_average"        
+    - "vs_institution"    
+  # Projection mode: raw / proj32 / proj64 
+  proj_mode: "proj32"
+  # Projection hidden dimension 
+  proj_hidden_dim: 64
+  # Whether to normalize output features 
+  normalize: false
+
+# ==================== ACS Stream ====================
+acs:
+  # Embedding dimension per feature 
+  embed_dim: 64
+  # Numerical feature columns 
+  numerical_features:
+    - "WordCount"
+    - "FigureCount"
+    - "TableCount"
+    - "FormulaCount"
+    - "ReferenceCount"
+    - "AvgSentenceLength"
+  # Categorical feature columns 
+  categorical_features:
+    - "Institution"
+    - "Discipline"
+  # Random seed for embedding initialization 
+  seed: 42
+  # Whether to normalize output features 
+  normalize: true
+
+# ==================== Fusion Module ====================
+fusion:
+  # Whether to use cross-modal attention 
+  use_cross_attention: true
+  
+  # Cross-Modal Attention 
+  cross_attention:
+    # Number of attention heads 
+    num_heads: 8
+    # Dropout rate 
+    dropout: 0.1
+    # Use residual connection 
+    use_residual: true
+  
+  # Fusion Head (MLP) 
+  head:
+    # Hidden layer dimensions 
+    hidden_dims: [512, 128]
+    # Dropout rate 
+    dropout: 0.2
+    # Activation function: relu / gelu / silu 
+    activation: "relu"
+    # Use layer normalization 
+    use_layer_norm: true
+
+# ==================== Training ====================
+training:
+  # Number of training epochs 
+  epochs: 100
+  # Batch size 
+  batch_size: 32
+  # Learning rate 
+  learning_rate: 0.001
+  # Weight decay 
+  weight_decay: 0.0001
+  # Gradient clipping value 
+  grad_clip: 5.0
+  # Feature scaling factor 
+  feature_scale: 10.0
+  
+  # Validation strategy 
+  # Options: kfold / holdout / stratified 
+  validation_strategy: "kfold"
+  # Number of folds for K-fold CV 
+  n_splits: 5
+  # Validation set ratio (for holdout) 
+  val_ratio: 0.2
+  # Random seed for data splitting 
+  seed: 42
+  
+  # Optimizer 
+  # Options: adam / adamw / sgd 
+  optimizer: "adamw"
+  
+  # Learning rate scheduler 
+  # Options: none / onecycle / reducelronplateau / steplr
+  scheduler: "onecycle"
+  # Max learning rate for OneCycleLR 
+  max_lr: 0.01
+  # Step size for StepLR 
+  step_size: 30
+  # Gamma for LR decay 
+  gamma: 0.1
+  # Patience for ReduceLROnPlateau 
+  scheduler_patience: 5
+  
+  # Loss function 
+  # Options: mse / l1 / huber 
+  loss: "mse"
+  # Delta for Huber loss 
+  huber_delta: 1.0
+  
+  # Early stopping 
+  early_stopping:
+    # Enable early stopping 
+    enabled: true
+    # Patience (epochs without improvement) 
+    patience: 15
+    # Minimum improvement delta 
+    min_delta: 0.0001
+    # Metric to monitor 
+    monitor: "val_pearson"
+    # Mode: min / max 
+    mode: "max"
+  
+  # Output directory 
+  output_dir: "./outputs"
+  # Save best model 
+  save_best: true
+  # Save last model 
+  save_last: true
+  # Save predictions 
+  save_predictions: true
+
+# ==================== Metrics ====================
+metrics:
+  - "mae"           
+  - "rmse"
+  - "pearson"       
+  - "spearman"                
+  - "r2"            
+
+# ==================== Ablation Study ====================
+ablation:
+  # Use text modality 
+  use_text: true
+  # Use visual modality 
+  use_vis: true
+  # Use logic modality 
+  use_logic: true
+  # Use metadata modality 
+  use_meta: true
