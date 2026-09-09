@@ -172,10 +172,21 @@ training:
   scheduler_patience: 5
   
   # Loss function 
-  # Options: mse / l1 / huber 
-  loss: "mse"
+  # Options: mse / mse_ranking / l1 / huber
+  #   mse: Mean Squared Error (pure regression)
+  #   mse_ranking: MSE + Pairwise Ranking Loss (preserves expert score orderings)
+  #   l1: Mean Absolute Error
+  #   huber: Huber Loss (smooth combination of MSE and L1)
+  loss: "mse_ranking"
   # Delta for Huber loss 
   huber_delta: 1.0
+  
+  # Pairwise Ranking Loss configuration 
+  ranking:
+    # Weight (lambda) for ranking loss term 
+    weight: 0.5
+    # Margin (xi) for ranking loss 
+    margin: 0.5
   
   # Early stopping 
   early_stopping:
